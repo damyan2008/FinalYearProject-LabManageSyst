@@ -1,5 +1,5 @@
 using Diplomna.Data;
-using Microsoft.AspNetCore.Identity;
+using Diplomna.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Diplomna
@@ -16,7 +16,7 @@ namespace Diplomna
                 options.UseSqlServer(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
             builder.Services.AddControllersWithViews();
 
