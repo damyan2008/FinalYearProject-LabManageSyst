@@ -9,6 +9,7 @@
 *.user
 *.userosscache
 *.sln.docstates
+DESIGN.md
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -399,3 +400,7 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# React build output (client `npm run build` writes here)
+Diplomna.API/wwwroot/
+Diplomna.API/uploads/

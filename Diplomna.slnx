@@ -1,3 +1,8 @@
 <Solution>
-  <Project Path="Diplomna/Diplomna.csproj" />
+  <Project Path="Diplomna.API/Diplomna.API.csproj" />
+  <Project Path="Diplomna.Client/Diplomna.Client.esproj" />
+  <Project Path="Diplomna.Core/Diplomna.Core.csproj" />
+  <Project Path="Diplomna.Data/Diplomna.Data.csproj" />
+  <Project Path="Diplomna.Seeder/Diplomna.Seeder.csproj" />
+  <Project Path="Diplomna.Tests/Diplomna.Tests.csproj" />
 </Solution>

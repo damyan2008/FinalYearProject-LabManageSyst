@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.7173973">
+
+  <!-- React + Vite frontend. This file only makes the client show up in the Visual Studio solution;
+       use `npm run dev` / `npm run build` as usual. -->
+
+  <PropertyGroup>
+    <StartupCommand>npm run dev</StartupCommand>
+    <!-- `dotnet build` of the solution should not run npm. -->
+    <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    <BuildOutputFolder>$(MSBuildProjectDirectory)\..\Diplomna.API\wwwroot</BuildOutputFolder>
+  </PropertyGroup>
+
+</Project>
