@@ -20,6 +20,9 @@ namespace Diplomna.Core.DTOs.Items
         [MaxLength(ItemDescriptionMaxLength)]
         public string? Description { get; set; }
 
+        [MaxLength(ItemBrandMaxLength)]
+        public string? Brand { get; set; }
+
         [Range(ItemQuantityMin, ItemQuantityMax)]
         public int Quantity { get; set; } = 1;
 

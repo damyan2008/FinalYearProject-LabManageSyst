@@ -35,6 +35,17 @@ export const toBuyApi = {
 
   add: (labId, data) => request(`/api/labs/${labId}/to-buy`, { method: 'POST', body: data }),
 
+  /**
+   * Adds every row of a spreadsheet (Name, Price, Description, Brand, ImgURL) to a sector's to-buy list.
+   * Returns { addedCount, sectorName, skippedRows: [{ row, message }], warnings: [{ row, message }] }.
+   */
+  importFile: (labId, sectorId, file) => {
+    const formData = new FormData();
+    formData.append('sectorId', String(sectorId));
+    formData.append('file', file);
+    return request(`/api/labs/${labId}/to-buy/import`, { method: 'POST', formData });
+  },
+
   /** Takes an entry off the list without buying it. */
   remove: (labId, entryId) => request(`/api/labs/${labId}/to-buy/${entryId}`, { method: 'DELETE' }),
 

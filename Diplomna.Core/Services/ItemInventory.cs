@@ -21,7 +21,7 @@ namespace Diplomna.Core.Services
         }
 
         public async Task<(Item Item, bool Created)> FindOrCreateAsync(
-            int labId, int sectorId, string name, string? description, string? imageUrl, decimal price)
+            int labId, int sectorId, string name, string? description, string? brand, string? imageUrl, decimal price)
         {
             name = name.Trim();
             var key = (sectorId, name.ToUpperInvariant());
@@ -39,6 +39,7 @@ namespace Diplomna.Core.Services
             {
                 // Keep the existing item's details; only fill in what it doesn't have yet.
                 existing.Description ??= description;
+                existing.Brand ??= brand;
                 existing.ImageUrl ??= imageUrl;
                 return (existing, false);
             }
@@ -49,6 +50,7 @@ namespace Diplomna.Core.Services
                 SectorId = sectorId,
                 Name = name,
                 Description = description,
+                Brand = brand,
                 ImageUrl = imageUrl,
                 Price = price
             };

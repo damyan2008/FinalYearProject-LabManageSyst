@@ -128,6 +128,7 @@ namespace Diplomna.Core.Services
                 sectorId,
                 dto.Name,
                 ItemInventory.CleanOptional(dto.Description),
+                ItemInventory.CleanOptional(dto.Brand),
                 dto.ImageUrl,
                 dto.Price);
 

@@ -14,6 +14,19 @@ namespace Diplomna.Core.Services
         Task<ServiceResult<ShoppingListEntryDto>> AddAsync(int labId, string userId, NewItemDto dto);
 
         /// <summary>
+        /// Adds every valid row of a spreadsheet (Name, Price, Description, Brand, ImgURL) to the sector's to-buy list.
+        /// Image links are downloaded into the uploads folder. Bad rows are skipped and reported.
+        /// </summary>
+        Task<ServiceResult<ImportResultDto>> ImportAsync(
+            int labId,
+            string userId,
+            int? sectorId,
+            Stream content,
+            string fileName,
+            long length,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Takes an entry off the list without buying it.
         /// </summary>
         Task<ServiceResult> RemoveAsync(int labId, int entryId, string userId);

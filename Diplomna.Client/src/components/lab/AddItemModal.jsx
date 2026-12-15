@@ -18,6 +18,7 @@ export default function AddItemModal({ labId, sectors, defaultSectorId, onClose,
   const [values, setValues] = useState({
     name: '',
     description: '',
+    brand: '',
     sectorId: defaultSectorId ? String(defaultSectorId) : String(sectors[0]?.id ?? ''),
     quantity: '1',
     price: '',
@@ -58,6 +59,7 @@ export default function AddItemModal({ labId, sectors, defaultSectorId, onClose,
       sectorId: Number(values.sectorId),
       name: values.name.trim(),
       description: values.description.trim() || null,
+      brand: values.brand.trim() || null,
       quantity: Number(values.quantity),
       price: values.price === '' ? 0 : Number(values.price),
       imageUrl: values.imageUrl || null,
@@ -104,6 +106,9 @@ export default function AddItemModal({ labId, sectors, defaultSectorId, onClose,
 
         <FormField label="Description (optional)" name="item-description" as="textarea" rows={2}
           value={values.description} onChange={set('description')} errors={errors.description} maxLength={500} />
+
+        <FormField label="Brand (optional)" name="item-brand" value={values.brand} onChange={set('brand')}
+          errors={errors.brand} maxLength={100} />
 
         <div className="form-field">
           <label htmlFor="item-sector">Sector</label>

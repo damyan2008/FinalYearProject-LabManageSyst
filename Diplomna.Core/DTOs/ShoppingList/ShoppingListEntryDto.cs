@@ -11,6 +11,8 @@ namespace Diplomna.Core.DTOs.ShoppingList
 
         public string? Description { get; set; }
 
+        public string? Brand { get; set; }
+
         public string? ImageUrl { get; set; }
 
         public int Quantity { get; set; }

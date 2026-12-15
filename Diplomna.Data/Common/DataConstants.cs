@@ -43,6 +43,10 @@ namespace Diplomna.Data.Common
         public const int ShoppingListItemNameMaxLength = ItemNameMaxLength;
         public const int ShoppingListItemQuantityMin = 1;
 
+        // Spreadsheet import into the to-buy list
+        public const long SpreadsheetMaxBytes = 5 * 1024 * 1024;
+        public const int SpreadsheetMaxRows = 500;
+
         // Deletion request
         public const int DeletionRequestReasonMaxLength = 500;
 

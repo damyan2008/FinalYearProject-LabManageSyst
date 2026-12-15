@@ -211,6 +211,7 @@ export default function ToBuyPanel({ labId, sectors, version, onBought, onRemove
                   </span>
                   <span className="muted small">
                     {sectorFilter === ALL_SECTORS && `${entry.sectorName} · `}
+                    {entry.brand && `${entry.brand} · `}
                     {formatPrice(entry.totalPrice)}
                   </span>
                 </div>

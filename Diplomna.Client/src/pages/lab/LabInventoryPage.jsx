@@ -1,15 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { ApiError } from '../../api/client.js';
-import { sectorsApi } from '../../api/inventoryApi.js';
+import { sectorsApi, toBuyApi } from '../../api/inventoryApi.js';
 import Alert from '../../components/Alert.jsx';
 import { ConditionBadge } from '../../components/Badge.jsx';
 import ItemImage from '../../components/ItemImage.jsx';
 import AddItemModal from '../../components/lab/AddItemModal.jsx';
+import ImportReport from '../../components/lab/ImportReport.jsx';
 import ItemDetailsModal from '../../components/lab/ItemDetailsModal.jsx';
 import SectorFormModal from '../../components/lab/SectorFormModal.jsx';
+import SpreadsheetDropZone, {
+  SPREADSHEET_COLUMNS,
+  SPREADSHEET_EXTENSIONS,
+} from '../../components/lab/SpreadsheetDropZone.jsx';
 import { useLab } from '../../hooks/useLab.js';
+
+const SPREADSHEET_MAX_MB = 5;
+
+/** Why the server refused the whole file, in words for the import report. */
+function importFailureMessage(err) {
+  if (!(err instanceof ApiError)) {
+    return 'Could not reach the server.';
+  }
+  if (err.status >= 500) {
+    return 'The server could not save the items. Try again; if it keeps happening, check the API terminal.';
+  }
+  if (err.status === 413) {
+    return `The file is too large (max ${SPREADSHEET_MAX_MB} MB).`;
+  }
+  return err.fieldErrors.file?.[0] ?? err.fieldErrors.sectorId?.[0] ?? err.message;
+}
 
 /** Sector tabs on top, the selected sector's items as cards underneath. */
 export default function LabInventoryPage() {
@@ -19,6 +40,9 @@ export default function LabInventoryPage() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [dialog, setDialog] = useState(null); // 'sector' | 'item' | { itemId }
+  const [importingFile, setImportingFile] = useState(null); // name of the spreadsheet being imported
+  const [importReport, setImportReport] = useState(null); // { fileName, result } or { fileName, failure }
+  const fileInputRef = useRef(null);
 
   // The selected sector lives in the URL (?sector=3) so it survives a refresh.
   const requestedId = Number(searchParams.get('sector'));
@@ -63,6 +87,7 @@ export default function LabInventoryPage() {
 
     setError(null);
     setSuccess(null);
+    setImportReport(null);
     try {
       await sectorsApi.remove(labId, sector.id);
       setSuccess(`Sector "${sector.name}" was removed.`);
@@ -79,10 +104,55 @@ export default function LabInventoryPage() {
     setDialog(null);
     setSuccess(message);
     setError(null);
+    setImportReport(null);
     if (target === 'toBuy') {
       toBuyChanged();
     } else {
       itemsChanged();
+    }
+  }
+
+  // A spreadsheet dropped anywhere on the page (or picked with "Import file") goes to this sector's to-buy list.
+  async function importSpreadsheet(files) {
+    setError(null);
+    setSuccess(null);
+    setImportReport(null);
+
+    if (files.length > 1) {
+      setImportReport({
+        fileName: `${files.length} files`,
+        failure: 'Drop one file at a time.',
+      });
+      return;
+    }
+
+    const file = files[0];
+    const dot = file.name.lastIndexOf('.');
+    const extension = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
+
+    if (!SPREADSHEET_EXTENSIONS.includes(extension)) {
+      setImportReport({
+        fileName: file.name,
+        failure: 'This is not a spreadsheet. Use a .csv, .xlsx, .xls or .ods file.',
+      });
+      return;
+    }
+    if (file.size > SPREADSHEET_MAX_MB * 1024 * 1024) {
+      setImportReport({ fileName: file.name, failure: `The file is too large (max ${SPREADSHEET_MAX_MB} MB).` });
+      return;
+    }
+
+    setImportingFile(file.name);
+    try {
+      const result = await toBuyApi.importFile(labId, sectorId, file);
+      setImportReport({ fileName: file.name, result });
+      if (result.addedCount > 0) {
+        toBuyChanged();
+      }
+    } catch (err) {
+      setImportReport({ fileName: file.name, failure: importFailureMessage(err) });
+    } finally {
+      setImportingFile(null);
     }
   }
 
@@ -151,6 +221,28 @@ export default function LabInventoryPage() {
                 Remove sector
               </button>
             )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={SPREADSHEET_EXTENSIONS.join(',')}
+              className="visually-hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                const files = [...event.target.files];
+                event.target.value = ''; // so picking the same file again still fires onChange
+                if (files.length > 0) importSpreadsheet(files);
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={importingFile !== null}
+              onClick={() => fileInputRef.current?.click()}
+              title={`Add a spreadsheet (${SPREADSHEET_COLUMNS}) to this sector's to-buy list. You can also drop it anywhere on the page.`}
+            >
+              Import file
+            </button>
             <button type="button" className="btn btn-primary" onClick={() => setDialog('item')}>
               + Add item
             </button>
@@ -159,6 +251,7 @@ export default function LabInventoryPage() {
 
         <Alert>{error}</Alert>
         <Alert type="success">{success}</Alert>
+        {importReport && <ImportReport report={importReport} onClose={() => setImportReport(null)} />}
 
         {!items && <p className="muted">Loading items...</p>}
 
@@ -196,6 +289,13 @@ export default function LabInventoryPage() {
           </ul>
         )}
       </section>
+
+      <SpreadsheetDropZone
+        sectorName={sector.name}
+        disabled={dialog !== null || importingFile !== null}
+        busyText={importingFile && `Adding items from "${importingFile}"...`}
+        onFiles={importSpreadsheet}
+      />
 
       {dialog === 'sector' && (
         <SectorFormModal

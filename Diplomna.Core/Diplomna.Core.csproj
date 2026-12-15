@@ -16,4 +16,8 @@
     <ProjectReference Include="..\Diplomna.Data\Diplomna.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+  </ItemGroup>
+
 </Project>

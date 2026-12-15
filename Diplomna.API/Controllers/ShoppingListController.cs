@@ -5,6 +5,8 @@ using Diplomna.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using static Diplomna.Data.Common.DataConstants;
+
 namespace Diplomna.API.Controllers
 {
     /// <summary>
@@ -35,6 +37,26 @@ namespace Diplomna.API.Controllers
         public async Task<ActionResult<ShoppingListEntryDto>> Add(int labId, NewItemDto dto)
         {
             var result = await this.shoppingListService.AddAsync(labId, this.User.GetUserId(), dto);
+            return result.Succeeded ? this.Ok(result.Value) : result.ToErrorResult(this);
+        }
+
+        // POST api/labs/5/to-buy/import  (multipart/form-data: sectorId, file)
+        // A spreadsheet with the columns Name, Price, Description, Brand, ImgURL -> entries in that sector.
+        [HttpPost("import")]
+        [RequestSizeLimit(SpreadsheetMaxBytes + 64 * 1024)]
+        public async Task<ActionResult<ImportResultDto>> Import(
+            int labId, [FromForm] int? sectorId, IFormFile? file, CancellationToken cancellationToken)
+        {
+            if (file == null)
+            {
+                this.ModelState.AddModelError("file", "Choose a spreadsheet file.");
+                return this.ValidationProblem(this.ModelState);
+            }
+
+            await using var stream = file.OpenReadStream();
+            var result = await this.shoppingListService.ImportAsync(
+                labId, this.User.GetUserId(), sectorId, stream, file.FileName, file.Length, cancellationToken);
+
             return result.Succeeded ? this.Ok(result.Value) : result.ToErrorResult(this);
         }
 

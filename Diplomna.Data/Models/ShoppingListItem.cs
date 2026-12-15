@@ -21,6 +21,9 @@ namespace Diplomna.Data.Models
         [MaxLength(ItemDescriptionMaxLength)]
         public string? Description { get; set; }
 
+        [MaxLength(ItemBrandMaxLength)]
+        public string? Brand { get; set; }
+
         [MaxLength(ItemImageUrlMaxLength)]
         public string? ImageUrl { get; set; }
 

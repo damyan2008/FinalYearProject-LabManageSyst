@@ -33,7 +33,7 @@ namespace Diplomna.API.Controllers
             await using var stream = file.OpenReadStream();
             var result = await this.imageStorage.SaveImageAsync(stream, file.Length);
 
-            return result.Succeeded ? this.Ok(new { url = result.Value }) : result.ToErrorResult(this);
+            return result.Succeeded ? this.Ok(new { url = result.Value!.Url }) : result.ToErrorResult(this);
         }
     }
 }

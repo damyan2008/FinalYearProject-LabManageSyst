@@ -3,6 +3,19 @@
 
 const updates = [
   {
+    version: 'v0.4',
+    date: '2026-12-15',
+    title: 'Import a to-buy list from a spreadsheet',
+    items: [
+      'Drop a spreadsheet anywhere on a sector\'s page (or use "Import file") to add its rows to that sector\'s to-buy list.',
+      'Works with CSV, Excel (.xlsx, .xls) and OpenDocument (.ods). Columns: Name, Price, Description, Brand, ImgURL.',
+      'Image links are downloaded and stored with the item. Rows with problems are skipped and listed by row number.',
+      'An import report lists what was added, which rows were not added (and why), and warnings such as ignored columns, a missing Price column or sheets that were not read.',
+      'The same picture is stored only once, however many times it is uploaded or imported.',
+      'Items and to-buy entries now have an optional brand.',
+    ],
+  },
+  {
     version: 'v0.3',
     date: '2026-12-06',
     title: 'Sectors, items and the to-buy list',
