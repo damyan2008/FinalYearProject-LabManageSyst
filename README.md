@@ -22,4 +22,4 @@ Documentation: https://docs.google.com/document/d/1EFqxErUvAx-aEbocNJiIMvDuAEYl_
 
 
 
-add items for a table - V, Auto att ot basket for missing supply, treansaction simulation API with receipt sysstem, notification filtration - V
+add items for a table - V, Auto att ot basket for missing supply - V, transaction simulation API with receipt sysstem, notification filtration - V
