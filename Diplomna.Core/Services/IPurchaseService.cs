@@ -6,7 +6,7 @@ namespace Diplomna.Core.Services
     {
         /// <summary>
         /// Undoes a purchase: removes the bought units, hides items the purchase created,
-        /// and puts the entries back on the to-buy list.
+        /// and puts the entries back on the to-buy list. For an autobuy purchase the replaced pieces come back.
         /// </summary>
         Task<ServiceResult> RevertAsync(int purchaseId, string userId);
 

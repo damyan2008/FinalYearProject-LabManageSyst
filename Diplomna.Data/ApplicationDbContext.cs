@@ -33,6 +33,14 @@ namespace Diplomna.Data
 
         public DbSet<PurchaseLine> PurchaseLines { get; set; } = null!;
 
+        public DbSet<AutoBuySetting> AutoBuySettings { get; set; } = null!;
+
+        public DbSet<AutoBuySettingItem> AutoBuySettingItems { get; set; } = null!;
+
+        public DbSet<AutoBuyExcludedUnit> AutoBuyExcludedUnits { get; set; } = null!;
+
+        public DbSet<AutoBuyRequest> AutoBuyRequests { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -96,6 +104,11 @@ namespace Diplomna.Data
                     .HasForeignKey(u => u.PurchaseLineId)
                     .OnDelete(DeleteBehavior.NoAction);
 
+                entity.HasOne(u => u.ReplacedByPurchaseLine)
+                    .WithMany(pl => pl.ReplacedUnits)
+                    .HasForeignKey(u => u.ReplacedByPurchaseLineId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 // Matches the Item query filter so units of hidden items are hidden too.
                 // Deleted pieces (and pieces of deleted items) are hidden everywhere.
                 entity.HasQueryFilter(u => !u.IsDeleted && !u.Item.IsDeleted);
@@ -117,6 +130,12 @@ namespace Diplomna.Data
                     .WithMany()
                     .HasForeignKey(p => p.RevertedById)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                // NoAction: Lab -> AutoBuySetting -> Purchase would be a second cascade path.
+                entity.HasOne(p => p.AutoBuySetting)
+                    .WithMany()
+                    .HasForeignKey(p => p.AutoBuySettingId)
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             builder.Entity<PurchaseLine>(entity =>
@@ -246,8 +265,96 @@ namespace Diplomna.Data
                     .HasForeignKey(n => n.PurchaseId)
                     .OnDelete(DeleteBehavior.NoAction);
 
+                // NoAction: labs are only soft-deleted; a cascade would also clash with Lab -> Invitation -> Notification.
+                entity.HasOne(n => n.Lab)
+                    .WithMany()
+                    .HasForeignKey(n => n.LabId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne(n => n.AutoBuyRequest)
+                    .WithMany()
+                    .HasForeignKey(n => n.AutoBuyRequestId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 // Listing a user's notifications, newest first.
                 entity.HasIndex(n => new { n.UserId, n.CreatedOn });
+            });
+
+            builder.Entity<AutoBuySetting>(entity =>
+            {
+                entity.HasOne(a => a.Lab)
+                    .WithMany()
+                    .HasForeignKey(a => a.LabId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // NoAction: Lab -> Sector -> AutoBuySetting would be a second cascade path.
+                entity.HasOne(a => a.Sector)
+                    .WithMany()
+                    .HasForeignKey(a => a.SectorId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne(a => a.CreatedBy)
+                    .WithMany()
+                    .HasForeignKey(a => a.CreatedById)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // The scheduler looks for active settings whose next run has come.
+                entity.HasIndex(a => new { a.Status, a.NextRunOn });
+            });
+
+            builder.Entity<AutoBuySettingItem>(entity =>
+            {
+                entity.HasOne(si => si.AutoBuySetting)
+                    .WithMany(a => a.Items)
+                    .HasForeignKey(si => si.AutoBuySettingId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // NoAction: Lab -> Item -> AutoBuySettingItem would be a second cascade path.
+                entity.HasOne(si => si.Item)
+                    .WithMany()
+                    .HasForeignKey(si => si.ItemId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasIndex(si => new { si.AutoBuySettingId, si.ItemId }).IsUnique();
+
+                // Matches the Item query filter: a removed item drops out of the setting.
+                entity.HasQueryFilter(si => !si.Item.IsDeleted);
+            });
+
+            builder.Entity<AutoBuyExcludedUnit>(entity =>
+            {
+                entity.HasKey(e => new { e.AutoBuySettingItemId, e.ItemUnitId });
+
+                entity.HasOne(e => e.AutoBuySettingItem)
+                    .WithMany(si => si.ExcludedUnits)
+                    .HasForeignKey(e => e.AutoBuySettingItemId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.ItemUnit)
+                    .WithMany()
+                    .HasForeignKey(e => e.ItemUnitId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                // Matches the ItemUnit and AutoBuySettingItem query filters.
+                entity.HasQueryFilter(e => !e.ItemUnit.IsDeleted && !e.ItemUnit.Item.IsDeleted);
+            });
+
+            builder.Entity<AutoBuyRequest>(entity =>
+            {
+                entity.HasOne(r => r.AutoBuySetting)
+                    .WithMany(a => a.Requests)
+                    .HasForeignKey(r => r.AutoBuySettingId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(r => r.RequestedBy)
+                    .WithMany()
+                    .HasForeignKey(r => r.RequestedById)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(r => r.ReviewedBy)
+                    .WithMany()
+                    .HasForeignKey(r => r.ReviewedById)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

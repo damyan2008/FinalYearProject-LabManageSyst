@@ -20,6 +20,16 @@ namespace Diplomna.Data.Models.Enums
         /// <summary>
         /// A <see cref="Purchase"/> was reverted (sent to the buyer and the lab's owners).
         /// </summary>
-        PurchaseReverted = 3
+        PurchaseReverted = 3,
+
+        /// <summary>
+        /// Linked to an <see cref="AutoBuyRequest"/> that owners and admins can approve or reject.
+        /// </summary>
+        AutoBuyRequest = 4,
+
+        /// <summary>
+        /// Plain text about an autobuy setting: a request was approved, rejected or withdrawn, or a setting was removed.
+        /// </summary>
+        AutoBuyUpdate = 5
     }
 }

@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Diplomna.API.BackgroundServices;
+using Diplomna.API.Json;
 using Diplomna.Data.Common;
 using Diplomna.Data;
 using Diplomna.Data.Models;
@@ -68,6 +70,10 @@ namespace Diplomna.API
             builder.Services.AddScoped<IItemService, ItemService>();
             builder.Services.AddScoped<IShoppingListService, ShoppingListService>();
             builder.Services.AddScoped<IPurchaseService, PurchaseService>();
+            builder.Services.AddScoped<IAutoBuyService, AutoBuyService>();
+
+            // Runs due autobuy settings once a minute.
+            builder.Services.AddHostedService<AutoBuyScheduler>();
 
             // Uploaded images live outside wwwroot (the client build empties wwwroot).
             // Default: Diplomna.API/uploads. Can be changed with "Uploads:Path" in appsettings.
@@ -75,10 +81,13 @@ namespace Diplomna.API
                 builder.Configuration["Uploads:Path"] ?? Path.Combine(builder.Environment.ContentRootPath, "uploads"));
             builder.Services.AddSingleton<IImageStorageService>(new ImageStorageService(uploadsPath));
 
-            // Enums travel as text in JSON ("Owner" instead of 2).
+            // Enums travel as text in JSON ("Owner" instead of 2); dates go out as UTC ("...Z").
             builder.Services.AddControllers()
                 .AddJsonOptions(options =>
-                    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+                {
+                    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                    options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+                });
             builder.Services.AddProblemDetails();
 
             var app = builder.Build();

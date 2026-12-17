@@ -3,6 +3,29 @@
 
 const updates = [
   {
+    version: 'v0.6',
+    date: '2026-12-17',
+    title: 'Notification filters',
+    items: [
+      'Filter notifications by kind: Needs action, Purchases, Autobuy, Invitations or Other, each with a count. Works on both the New and Read tabs.',
+      '"Needs action" gathers everything with a button still waiting: invitations, autobuy requests to answer and purchases that can still be reverted.',
+      'Filter by lab, and every notification now shows which lab it is about.',
+    ],
+  },
+  {
+    version: 'v0.5',
+    date: '2026-12-17',
+    title: 'Autobuy',
+    items: [
+      'A new Autobuy panel under the to-buy list: pick items of a sector and a schedule (every week on a chosen day, or every month on a chosen date) and a time.',
+      'When it runs, every ticked piece that is not New is replaced with a new one. Ticking an item ticks all its pieces; single pieces can be unticked.',
+      'The person who made it and the lab admins get a notification with a Revert button, which brings the old pieces back.',
+      'Owners and admins add and remove autobuys directly. A member\'s autobuy, or a member\'s request to remove one, waits for an owner or admin to approve or reject it from their notifications.',
+      'An autobuy calendar shows every planned run in the lab, from all sectors, to everyone in the lab.',
+      'Dates and times are now shown in your own time zone everywhere.',
+    ],
+  },
+  {
     version: 'v0.4',
     date: '2026-12-15',
     title: 'Import a to-buy list from a spreadsheet',

@@ -8,6 +8,7 @@ namespace Diplomna.Data.Models.Enums
         QuantityDecreased = 3,
         Edited = 4,
         Bought = 5,
-        PurchaseReverted = 6
+        PurchaseReverted = 6,
+        AutoReplaced = 7
     }
 }

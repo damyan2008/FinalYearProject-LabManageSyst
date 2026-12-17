@@ -17,7 +17,7 @@ namespace Diplomna.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -93,6 +93,156 @@ namespace Diplomna.Data.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuyExcludedUnit", b =>
+                {
+                    b.Property<int>("AutoBuySettingItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemUnitId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AutoBuySettingItemId", "ItemUnitId");
+
+                    b.HasIndex("ItemUnitId");
+
+                    b.ToTable("AutoBuyExcludedUnits");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuyRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AutoBuySettingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("RespondedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutoBuySettingId");
+
+                    b.HasIndex("RequestedById");
+
+                    b.HasIndex("ReviewedById");
+
+                    b.ToTable("AutoBuyRequests");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuySetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ActivatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DayOfMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LabId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastRunOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("NextRunOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RemovedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SectorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("TimeOfDay")
+                        .HasColumnType("time");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("LabId");
+
+                    b.HasIndex("SectorId");
+
+                    b.HasIndex("Status", "NextRunOn");
+
+                    b.ToTable("AutoBuySettings");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuySettingItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AutoBuySettingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("AutoBuySettingId", "ItemId")
+                        .IsUnique();
+
+                    b.ToTable("AutoBuySettingItems");
                 });
 
             modelBuilder.Entity("Diplomna.Data.Models.DeletionRequest", b =>
@@ -263,11 +413,16 @@ namespace Diplomna.Data.Migrations
                     b.Property<int?>("PurchaseLineId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ReplacedByPurchaseLineId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");
 
                     b.HasIndex("PurchaseLineId");
+
+                    b.HasIndex("ReplacedByPurchaseLineId");
 
                     b.ToTable("ItemUnits");
                 });
@@ -412,11 +567,17 @@ namespace Diplomna.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AutoBuyRequestId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("LabId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("LabInvitationId")
                         .HasColumnType("int");
@@ -438,6 +599,10 @@ namespace Diplomna.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AutoBuyRequestId");
+
+                    b.HasIndex("LabId");
+
                     b.HasIndex("LabInvitationId");
 
                     b.HasIndex("PurchaseId");
@@ -454,6 +619,9 @@ namespace Diplomna.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AutoBuySettingId")
+                        .HasColumnType("int");
 
                     b.Property<string>("BoughtById")
                         .IsRequired()
@@ -475,6 +643,8 @@ namespace Diplomna.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AutoBuySettingId");
 
                     b.HasIndex("BoughtById");
 
@@ -510,7 +680,7 @@ namespace Diplomna.Data.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
-                    b.Property<int>("ShoppingListItemId")
+                    b.Property<int?>("ShoppingListItemId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("UnitPrice")
@@ -761,6 +931,97 @@ namespace Diplomna.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuyExcludedUnit", b =>
+                {
+                    b.HasOne("Diplomna.Data.Models.AutoBuySettingItem", "AutoBuySettingItem")
+                        .WithMany("ExcludedUnits")
+                        .HasForeignKey("AutoBuySettingItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Diplomna.Data.Models.ItemUnit", "ItemUnit")
+                        .WithMany()
+                        .HasForeignKey("ItemUnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("AutoBuySettingItem");
+
+                    b.Navigation("ItemUnit");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuyRequest", b =>
+                {
+                    b.HasOne("Diplomna.Data.Models.AutoBuySetting", "AutoBuySetting")
+                        .WithMany("Requests")
+                        .HasForeignKey("AutoBuySettingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Diplomna.Data.Models.ApplicationUser", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Diplomna.Data.Models.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AutoBuySetting");
+
+                    b.Navigation("RequestedBy");
+
+                    b.Navigation("ReviewedBy");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuySetting", b =>
+                {
+                    b.HasOne("Diplomna.Data.Models.ApplicationUser", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Diplomna.Data.Models.Lab", "Lab")
+                        .WithMany()
+                        .HasForeignKey("LabId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Diplomna.Data.Models.Sector", "Sector")
+                        .WithMany()
+                        .HasForeignKey("SectorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Lab");
+
+                    b.Navigation("Sector");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuySettingItem", b =>
+                {
+                    b.HasOne("Diplomna.Data.Models.AutoBuySetting", "AutoBuySetting")
+                        .WithMany("Items")
+                        .HasForeignKey("AutoBuySettingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Diplomna.Data.Models.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("AutoBuySetting");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("Diplomna.Data.Models.DeletionRequest", b =>
                 {
                     b.HasOne("Diplomna.Data.Models.Item", "Item")
@@ -845,9 +1106,16 @@ namespace Diplomna.Data.Migrations
                         .HasForeignKey("PurchaseLineId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("Diplomna.Data.Models.PurchaseLine", "ReplacedByPurchaseLine")
+                        .WithMany("ReplacedUnits")
+                        .HasForeignKey("ReplacedByPurchaseLineId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Item");
 
                     b.Navigation("PurchaseLine");
+
+                    b.Navigation("ReplacedByPurchaseLine");
                 });
 
             modelBuilder.Entity("Diplomna.Data.Models.LabInvitation", b =>
@@ -909,6 +1177,16 @@ namespace Diplomna.Data.Migrations
 
             modelBuilder.Entity("Diplomna.Data.Models.Notification", b =>
                 {
+                    b.HasOne("Diplomna.Data.Models.AutoBuyRequest", "AutoBuyRequest")
+                        .WithMany()
+                        .HasForeignKey("AutoBuyRequestId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Diplomna.Data.Models.Lab", "Lab")
+                        .WithMany()
+                        .HasForeignKey("LabId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Diplomna.Data.Models.LabInvitation", "LabInvitation")
                         .WithMany()
                         .HasForeignKey("LabInvitationId")
@@ -925,6 +1203,10 @@ namespace Diplomna.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("AutoBuyRequest");
+
+                    b.Navigation("Lab");
+
                     b.Navigation("LabInvitation");
 
                     b.Navigation("Purchase");
@@ -934,6 +1216,11 @@ namespace Diplomna.Data.Migrations
 
             modelBuilder.Entity("Diplomna.Data.Models.Purchase", b =>
                 {
+                    b.HasOne("Diplomna.Data.Models.AutoBuySetting", "AutoBuySetting")
+                        .WithMany()
+                        .HasForeignKey("AutoBuySettingId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Diplomna.Data.Models.ApplicationUser", "BoughtBy")
                         .WithMany()
                         .HasForeignKey("BoughtById")
@@ -950,6 +1237,8 @@ namespace Diplomna.Data.Migrations
                         .WithMany()
                         .HasForeignKey("RevertedById")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AutoBuySetting");
 
                     b.Navigation("BoughtBy");
 
@@ -974,8 +1263,7 @@ namespace Diplomna.Data.Migrations
                     b.HasOne("Diplomna.Data.Models.ShoppingListItem", "ShoppingListItem")
                         .WithMany()
                         .HasForeignKey("ShoppingListItemId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Item");
 
@@ -1082,6 +1370,18 @@ namespace Diplomna.Data.Migrations
                     b.Navigation("Lessons");
                 });
 
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuySetting", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Requests");
+                });
+
+            modelBuilder.Entity("Diplomna.Data.Models.AutoBuySettingItem", b =>
+                {
+                    b.Navigation("ExcludedUnits");
+                });
+
             modelBuilder.Entity("Diplomna.Data.Models.Item", b =>
                 {
                     b.Navigation("DeletionRequests");
@@ -1115,6 +1415,8 @@ namespace Diplomna.Data.Migrations
 
             modelBuilder.Entity("Diplomna.Data.Models.PurchaseLine", b =>
                 {
+                    b.Navigation("ReplacedUnits");
+
                     b.Navigation("Units");
                 });
 

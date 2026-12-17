@@ -35,9 +35,12 @@ namespace Diplomna.Data.Models
 
         public Purchase Purchase { get; set; } = null!;
 
-        public int ShoppingListItemId { get; set; }
+        /// <summary>
+        /// The bought to-buy entry. Null for autobuy lines (they replace pieces of an existing item).
+        /// </summary>
+        public int? ShoppingListItemId { get; set; }
 
-        public ShoppingListItem ShoppingListItem { get; set; } = null!;
+        public ShoppingListItem? ShoppingListItem { get; set; }
 
         /// <summary>
         /// Nullable only because a reverted, newly created item is soft-deleted (hidden by the Item query filter).
@@ -47,5 +50,10 @@ namespace Diplomna.Data.Models
         public Item? Item { get; set; }
 
         public ICollection<ItemUnit> Units { get; set; } = new HashSet<ItemUnit>();
+
+        /// <summary>
+        /// Autobuy: the worn pieces this line replaced (soft-deleted; reverting brings them back).
+        /// </summary>
+        public ICollection<ItemUnit> ReplacedUnits { get; set; } = new HashSet<ItemUnit>();
     }
 }

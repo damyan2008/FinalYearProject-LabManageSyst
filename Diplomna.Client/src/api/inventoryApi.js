@@ -65,3 +65,24 @@ export const uploadsApi = {
     return request('/api/uploads/images', { method: 'POST', formData });
   },
 };
+
+export const autoBuyApi = {
+  /** Active and pending autobuy settings of every sector of the lab. */
+  getAll: (labId) => request(`/api/labs/${labId}/autobuy`),
+
+  /** Planned runs between two moments (Date objects), every sector. At most 62 days. */
+  getCalendar: (labId, from, to) =>
+    request(
+      `/api/labs/${labId}/autobuy/calendar?from=${encodeURIComponent(from.toISOString())}` +
+        `&to=${encodeURIComponent(to.toISOString())}`,
+    ),
+
+  /** The sector's items with their pieces, for the "Add autobuy" form. */
+  getItemOptions: (labId, sectorId) => request(`/api/labs/${labId}/autobuy/sectors/${sectorId}/items`),
+
+  /** Active right away for owners/admins; for members it becomes a request to them. */
+  create: (labId, data) => request(`/api/labs/${labId}/autobuy`, { method: 'POST', body: data }),
+
+  /** Returns { outcome: 'Removed' | 'RemovalRequested' | 'RequestWithdrawn' }. */
+  remove: (labId, settingId) => request(`/api/labs/${labId}/autobuy/${settingId}`, { method: 'DELETE' }),
+};

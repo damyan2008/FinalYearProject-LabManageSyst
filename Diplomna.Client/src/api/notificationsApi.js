@@ -17,3 +17,9 @@ export const invitationsApi = {
 
   decline: (id) => request(`/api/invitations/${id}/decline`, { method: 'POST' }),
 };
+
+export const autoBuyRequestsApi = {
+  approve: (id) => request(`/api/autobuy-requests/${id}/approve`, { method: 'POST' }),
+
+  reject: (id) => request(`/api/autobuy-requests/${id}/reject`, { method: 'POST' }),
+};

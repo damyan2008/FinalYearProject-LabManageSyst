@@ -28,6 +28,13 @@ namespace Diplomna.Data.Models
 
         public ApplicationUser User { get; set; } = null!;
 
+        /// <summary>
+        /// The lab the notification is about (used to filter notifications by lab).
+        /// </summary>
+        public int? LabId { get; set; }
+
+        public Lab? Lab { get; set; }
+
         public int? LabInvitationId { get; set; }
 
         public LabInvitation? LabInvitation { get; set; }
@@ -35,5 +42,9 @@ namespace Diplomna.Data.Models
         public int? PurchaseId { get; set; }
 
         public Purchase? Purchase { get; set; }
+
+        public int? AutoBuyRequestId { get; set; }
+
+        public AutoBuyRequest? AutoBuyRequest { get; set; }
     }
 }

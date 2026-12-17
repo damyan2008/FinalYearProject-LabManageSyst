@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ApiError } from '../api/client.js';
 import { purchasesApi } from '../api/inventoryApi.js';
-import { notificationsApi } from '../api/notificationsApi.js';
+import { autoBuyRequestsApi, notificationsApi } from '../api/notificationsApi.js';
 import Alert from '../components/Alert.jsx';
 import Badge from '../components/Badge.jsx';
 import InvitationDialog from '../components/InvitationDialog.jsx';
@@ -18,6 +18,25 @@ const INVITATION_STATUS = {
   Cancelled: { tone: 'planned', label: 'Cancelled' },
 };
 
+const AUTOBUY_REQUEST_STATUS = {
+  Pending: { tone: 'development', label: 'Waiting for an answer' },
+  Approved: { tone: 'production', label: 'Approved' },
+  Rejected: { tone: 'planned', label: 'Rejected' },
+  Cancelled: { tone: 'planned', label: 'Withdrawn' },
+};
+
+// Filter chips under the tabs. "Needs action" cuts across the categories.
+const ALL = 'all';
+const NEEDS_ACTION = 'action';
+const FILTERS = [
+  { key: ALL, label: 'All', matches: () => true },
+  { key: NEEDS_ACTION, label: 'Needs action', matches: (n) => n.needsAction },
+  { key: 'purchases', label: 'Purchases', matches: (n) => n.category === 'Purchases' },
+  { key: 'autobuy', label: 'Autobuy', matches: (n) => n.category === 'AutoBuy' },
+  { key: 'invitations', label: 'Invitations', matches: (n) => n.category === 'Invitations' },
+  { key: 'other', label: 'Other', matches: (n) => n.category === 'Other' },
+];
+
 const TAB_NEW = 'new';
 const TAB_READ = 'read';
 
@@ -30,12 +49,17 @@ export default function NotificationsPage() {
   const { refreshUnread, listVersion } = useNotifications();
   const [notifications, setNotifications] = useState(null);
   const [tab, setTab] = useState(TAB_NEW);
+  // Category and lab filters live in the URL (?filter=autobuy&lab=5) so they survive a refresh.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterKey = FILTERS.some((f) => f.key === searchParams.get('filter')) ? searchParams.get('filter') : ALL;
+  const labFilter = searchParams.get('lab') ?? ALL;
   // Read while this tab was open: they stay under "New" until you switch tabs, so nothing jumps away.
   const [readJustNow, setReadJustNow] = useState(() => new Set());
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [openInvitation, setOpenInvitation] = useState(null);
   const [revertingId, setRevertingId] = useState(null);
+  const [answeringId, setAnsweringId] = useState(null); // autobuy request being approved / rejected
 
   const reload = useCallback(async () => {
     try {
@@ -85,7 +109,10 @@ export default function NotificationsPage() {
 
   async function handleRevert(notification) {
     const { purchase } = notification;
-    if (!window.confirm('Revert this purchase? The bought items go back to the to-buy list.')) {
+    const question = purchase.isAutoBuy
+      ? 'Revert this autobuy? The new pieces are removed and the replaced pieces come back.'
+      : 'Revert this purchase? The bought items go back to the to-buy list.';
+    if (!window.confirm(question)) {
       return;
     }
 
@@ -95,11 +122,42 @@ export default function NotificationsPage() {
     setRevertingId(purchase.id);
     try {
       await purchasesApi.revert(purchase.id);
-      setSuccess('Purchase reverted. The items are back on the to-buy list.');
+      setSuccess(purchase.isAutoBuy
+        ? 'Autobuy reverted. The replaced pieces are back.'
+        : 'Purchase reverted. The items are back on the to-buy list.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the server.');
     } finally {
       setRevertingId(null);
+    }
+    await reload();
+  }
+
+  async function handleAutoBuyAnswer(notification, approve) {
+    const request = notification.autoBuyRequest;
+    const what = request.type === 'Add' ? 'add' : 'remove';
+    if (!approve && !window.confirm(`Reject ${request.requestedByUserName}'s request to ${what} "${request.settingName}"?`)) {
+      return;
+    }
+
+    markRead(notification);
+    setError(null);
+    setSuccess(null);
+    setAnsweringId(request.id);
+    try {
+      if (approve) {
+        await autoBuyRequestsApi.approve(request.id);
+        setSuccess(request.type === 'Add'
+          ? `Approved. The autobuy "${request.settingName}" is now active.`
+          : `Approved. The autobuy "${request.settingName}" was removed.`);
+      } else {
+        await autoBuyRequestsApi.reject(request.id);
+        setSuccess(`Rejected ${request.requestedByUserName}'s request.`);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not reach the server.');
+    } finally {
+      setAnsweringId(null);
     }
     await reload();
   }
@@ -113,8 +171,41 @@ export default function NotificationsPage() {
   const all = notifications ?? [];
   const newOnes = all.filter((n) => !n.isRead || readJustNow.has(n.id));
   const readOnes = all.filter((n) => n.isRead);
-  const shown = tab === TAB_NEW ? newOnes : readOnes;
+  const inTab = tab === TAB_NEW ? newOnes : readOnes;
   const unreadCount = all.filter((n) => !n.isRead).length;
+
+  // Labs the notifications are about, for the dropdown.
+  const labs = useMemo(() => {
+    const byId = new Map();
+    for (const n of notifications ?? []) {
+      if (n.labId != null && !byId.has(n.labId)) byId.set(n.labId, n.labName);
+    }
+    return [...byId.entries()]
+      .map(([id, name]) => ({ id: String(id), name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [notifications]);
+
+  // A lab that no longer has notifications falls back to "All labs".
+  const activeLab = labFilter === ALL || labs.some((l) => l.id === labFilter) ? labFilter : ALL;
+  const inLab = activeLab === ALL ? inTab : inTab.filter((n) => String(n.labId) === activeLab);
+  const activeFilter = FILTERS.find((f) => f.key === filterKey);
+  const shown = inLab.filter(activeFilter.matches);
+  const isFiltered = filterKey !== ALL || activeLab !== ALL;
+
+  function setFilter(key, value) {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value === ALL) {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  }
 
   return (
     <div className="container container-narrow">
@@ -148,13 +239,63 @@ export default function NotificationsPage() {
         </button>
       </div>
 
+      {notifications && all.length > 0 && (
+        <div className="notification-filters">
+          <div className="filter-chips" role="group" aria-label="Show">
+            {FILTERS.map((f) => {
+              const count = inLab.filter(f.matches).length;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={`filter-chip ${f.key === filterKey ? 'active' : ''} ${
+                    f.key === NEEDS_ACTION && count > 0 ? 'attention' : ''
+                  }`}
+                  aria-pressed={f.key === filterKey}
+                  onClick={() => setFilter('filter', f.key)}
+                >
+                  {f.label}
+                  <span className="filter-chip-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          {labs.length > 1 && (
+            <select
+              className="select"
+              value={activeLab}
+              onChange={(event) => setFilter('lab', event.target.value)}
+              aria-label="Lab"
+            >
+              <option value={ALL}>All labs</option>
+              {labs.map((lab) => (
+                <option key={lab.id} value={lab.id}>
+                  {lab.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
       {!notifications && !error && <Loading />}
       <Alert>{error}</Alert>
       <Alert type="success">{success}</Alert>
 
       {notifications && shown.length === 0 && (
         <div className="card empty-state">
-          {tab === TAB_NEW ? (
+          {isFiltered && inTab.length > 0 ? (
+            <>
+              <p className="muted">Nothing here with these filters.</p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setSearchParams({}, { replace: true })}
+              >
+                Show all
+              </button>
+            </>
+          ) : tab === TAB_NEW ? (
             <>
               <h2>All caught up</h2>
               <p className="muted">You have no new notifications.</p>
@@ -172,9 +313,12 @@ export default function NotificationsPage() {
               <NotificationCard
                 notification={notification}
                 isReverting={revertingId === notification.purchase?.id}
+                isAnswering={answeringId !== null && answeringId === notification.autoBuyRequest?.id}
                 onOpen={() => handleOpen(notification)}
                 onOpenLab={() => markRead(notification)}
                 onRevert={() => handleRevert(notification)}
+                onApprove={() => handleAutoBuyAnswer(notification, true)}
+                onReject={() => handleAutoBuyAnswer(notification, false)}
               />
             </li>
           ))}
@@ -202,12 +346,26 @@ export default function NotificationsPage() {
 
 /**
  * One notification. Purchase notifications carry "Open lab" and (only while it is still
- * possible) "Revert" on the right side of the card.
+ * possible) "Revert" on the right side of the card. Autobuy requests carry "Approve" / "Reject"
+ * for owners and admins while nobody has answered yet.
  */
-function NotificationCard({ notification, isReverting, onOpen, onOpenLab, onRevert }) {
-  const status = notification.invitation && INVITATION_STATUS[notification.invitation.status];
-  const { purchase } = notification;
+function NotificationCard({
+  notification,
+  isReverting,
+  isAnswering,
+  onOpen,
+  onOpenLab,
+  onRevert,
+  onApprove,
+  onReject,
+}) {
+  const { purchase, autoBuyRequest } = notification;
+  const status =
+    (notification.invitation && INVITATION_STATUS[notification.invitation.status]) ??
+    (autoBuyRequest && AUTOBUY_REQUEST_STATUS[autoBuyRequest.status]);
   const showRevert = purchase && !purchase.isReverted && purchase.canRevert;
+  // Invitations get no "Open lab": the user isn't a member until they accept.
+  const labId = notification.category === 'Invitations' ? null : notification.labId;
 
   return (
     <div className={`notification ${notification.isRead ? '' : 'unread'}`}>
@@ -217,7 +375,15 @@ function NotificationCard({ notification, isReverting, onOpen, onOpenLab, onReve
           <span className="notification-message">{notification.message}</span>
           <span className="notification-meta">
             {timeAgo(notification.createdOn)}
-            {status && <Badge tone={status.tone}>{status.label}</Badge>}
+            {notification.labName && <span className="notification-lab">{notification.labName}</span>}
+            {status && (
+              <Badge tone={status.tone}>
+                {status.label}
+                {autoBuyRequest?.reviewedByUserName && autoBuyRequest.status !== 'Pending'
+                  ? ` by ${autoBuyRequest.reviewedByUserName}`
+                  : ''}
+              </Badge>
+            )}
             {purchase?.isReverted && notification.type === 'Purchase' && (
               <Badge tone="planned">
                 Reverted{purchase.revertedByUserName ? ` by ${purchase.revertedByUserName}` : ''}
@@ -228,15 +394,25 @@ function NotificationCard({ notification, isReverting, onOpen, onOpenLab, onReve
         {!notification.isRead && <span className="visually-hidden">(unread)</span>}
       </button>
 
-      {purchase && (
+      {labId && (
         <div className="notification-actions">
-          <Link to={`/labs/${purchase.labId}`} className="btn btn-secondary btn-sm" onClick={onOpenLab}>
+          <Link to={`/labs/${labId}`} className="btn btn-secondary btn-sm" onClick={onOpenLab}>
             Open lab
           </Link>
           {showRevert && (
             <button type="button" className="btn btn-danger btn-sm" onClick={onRevert} disabled={isReverting}>
               {isReverting ? 'Reverting...' : 'Revert'}
             </button>
+          )}
+          {autoBuyRequest?.canReview && (
+            <>
+              <button type="button" className="btn btn-primary btn-sm" onClick={onApprove} disabled={isAnswering}>
+                {isAnswering ? 'Saving...' : 'Approve'}
+              </button>
+              <button type="button" className="btn btn-danger btn-sm" onClick={onReject} disabled={isAnswering}>
+                Reject
+              </button>
+            </>
           )}
         </div>
       )}

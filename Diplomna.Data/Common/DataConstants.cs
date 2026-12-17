@@ -47,6 +47,11 @@ namespace Diplomna.Data.Common
         public const long SpreadsheetMaxBytes = 5 * 1024 * 1024;
         public const int SpreadsheetMaxRows = 500;
 
+        // Autobuy settings
+        public const int AutoBuyNameMaxLength = 100;
+        public const int AutoBuyTimeZoneMaxLength = 100;
+        public const int AutoBuyMaxItems = 200;
+
         // Deletion request
         public const int DeletionRequestReasonMaxLength = 500;
 

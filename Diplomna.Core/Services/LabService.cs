@@ -98,6 +98,7 @@ namespace Diplomna.Core.Services
                 CanInvite = LabPermissions.CanInvite(myRole.Value),
                 CanManageSectors = LabPermissions.CanManageSectors(myRole.Value),
                 CanDeleteItems = LabPermissions.CanDeleteItems(myRole.Value, lab.IsRestricted),
+                CanManageAutoBuy = LabPermissions.CanManageAutoBuy(myRole.Value),
                 CanDeleteLab = LabPermissions.CanDeleteLab(myRole.Value),
                 CanLeave = LabPermissions.CanLeave(myRole.Value, members.Count(m => m.Role == LabRole.Owner)),
                 Members = members
@@ -206,6 +207,7 @@ namespace Diplomna.Core.Services
             {
                 UserId = invitedUser.Id,
                 Type = NotificationType.LabInvitation,
+                LabId = labId,
                 Message = $"You have been invited to join {labName} by {actor!.UserName}!",
                 LabInvitation = invitation
             });

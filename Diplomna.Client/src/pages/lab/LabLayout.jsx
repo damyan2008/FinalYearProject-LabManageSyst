@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useParams, useSearchParams } from 'react-router-dom';
 
 import { ApiError } from '../../api/client.js';
 import { sectorsApi } from '../../api/inventoryApi.js';
@@ -7,17 +7,21 @@ import { labsApi } from '../../api/labsApi.js';
 import Alert from '../../components/Alert.jsx';
 import { RestrictionBadge, RoleBadge } from '../../components/Badge.jsx';
 import Loading from '../../components/Loading.jsx';
+import AutoBuyPanel from '../../components/lab/AutoBuyPanel.jsx';
 import ToBuyPanel from '../../components/lab/ToBuyPanel.jsx';
 import { useNotifications } from '../../context/NotificationsContext.jsx';
 
 /**
  * Frame for everything inside one lab: title, tabs (Inventory / Members / Settings)
- * and the to-buy list, which stays visible on the right on every tab.
+ * and the to-buy list with the autobuy settings under it, which stay visible on the right on every tab.
  *
  * The tabs get shared state through the outlet context (see useLab()).
  */
 export default function LabLayout() {
   const { labId } = useParams();
+  const [searchParams] = useSearchParams();
+  // The sector open on the Inventory tab (?sector=3); the autobuy panel follows it.
+  const openSectorId = Number(searchParams.get('sector')) || null;
   const { refreshUnread } = useNotifications();
   const [lab, setLab] = useState(null);
   const [sectors, setSectors] = useState(null);
@@ -133,6 +137,14 @@ export default function LabLayout() {
               refreshUnread();
             }}
             onRemoved={reloadSectors}
+          />
+          <AutoBuyPanel
+            labId={labId}
+            lab={lab}
+            sectors={sectors}
+            openSectorId={openSectorId}
+            // Item changes (bought, piece condition changed) change what an autobuy would replace.
+            version={itemsVersion}
           />
         </aside>
       </div>

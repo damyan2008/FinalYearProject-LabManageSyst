@@ -405,6 +405,7 @@ namespace Diplomna.Core.Services
                 {
                     UserId = recipientId,
                     Type = NotificationType.Purchase,
+                    LabId = labId,
                     Message = NotificationText.Fit(message),
                     Purchase = purchase
                 });

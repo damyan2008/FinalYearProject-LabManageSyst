@@ -25,6 +25,11 @@ namespace Diplomna.Core.DTOs.Labs
 
         public bool CanDeleteItems { get; set; }
 
+        /// <summary>
+        /// Adds and removes autobuy settings without asking anyone (owners and admins).
+        /// </summary>
+        public bool CanManageAutoBuy { get; set; }
+
         public bool CanDeleteLab { get; set; }
 
         public bool CanLeave { get; set; }

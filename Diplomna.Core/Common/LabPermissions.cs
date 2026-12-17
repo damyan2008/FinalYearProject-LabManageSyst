@@ -27,6 +27,13 @@ namespace Diplomna.Core.Common
         public static bool CanDeleteItems(LabRole actorRole, bool isRestricted)
             => !isRestricted || actorRole >= LabRole.Administrator;
 
+        /// <summary>
+        /// Owners and admins add and remove autobuy settings directly and answer members' requests.
+        /// Members can only ask (their requests need an owner's or admin's approval).
+        /// </summary>
+        public static bool CanManageAutoBuy(LabRole actorRole)
+            => actorRole >= LabRole.Administrator;
+
         public static bool CanDeleteLab(LabRole actorRole)
             => actorRole == LabRole.Owner;
 

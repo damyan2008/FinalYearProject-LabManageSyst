@@ -60,11 +60,29 @@ namespace Diplomna.Core.Services
 
             var lineIds = purchase.Lines.Select(l => l.Id).ToList();
 
-            // 1. Remove the units this purchase added.
+            // 1. Remove the units this purchase added (and any autobuy "unticked piece" marks on them).
             var units = await this.dbContext.ItemUnits
                 .Where(u => u.PurchaseLineId != null && lineIds.Contains(u.PurchaseLineId.Value))
                 .ToListAsync();
+            var unitIds = units.Select(u => u.Id).ToList();
+            var exclusions = await this.dbContext.AutoBuyExcludedUnits
+                .IgnoreQueryFilters()
+                .Where(e => unitIds.Contains(e.ItemUnitId))
+                .ToListAsync();
+            this.dbContext.AutoBuyExcludedUnits.RemoveRange(exclusions);
             this.dbContext.ItemUnits.RemoveRange(units);
+
+            // Autobuy: the worn pieces it replaced come back.
+            var replacedUnits = await this.dbContext.ItemUnits
+                .IgnoreQueryFilters()
+                .Where(u => u.ReplacedByPurchaseLineId != null && lineIds.Contains(u.ReplacedByPurchaseLineId.Value))
+                .ToListAsync();
+            foreach (var unit in replacedUnits)
+            {
+                unit.IsDeleted = false;
+                unit.DeletedOn = null;
+                unit.ReplacedByPurchaseLineId = null;
+            }
 
             // 2. Items that only existed because of this purchase are hidden (soft delete).
             var createdItemIds = purchase.Lines
@@ -79,8 +97,11 @@ namespace Diplomna.Core.Services
                 item.IsDeleted = true;
             }
 
-            // 3. The entries go back on the to-buy list.
-            var entryIds = purchase.Lines.Select(l => l.ShoppingListItemId).ToList();
+            // 3. The entries go back on the to-buy list (autobuy lines have none).
+            var entryIds = purchase.Lines
+                .Where(l => l.ShoppingListItemId != null)
+                .Select(l => l.ShoppingListItemId!.Value)
+                .ToList();
             var entries = await this.dbContext.ShoppingListItems
                 .Where(e => entryIds.Contains(e.Id))
                 .ToListAsync();
@@ -145,12 +166,14 @@ namespace Diplomna.Core.Services
                     : reverterId == purchase.BoughtById ? "their"
                     : $"{buyerName}'s";
                 var who = recipientId == reverterId ? "You" : reverterName;
+                var what = purchase.AutoBuySettingId != null ? "autobuy purchase" : "purchase";
 
                 this.dbContext.Notifications.Add(new Notification
                 {
                     UserId = recipientId,
                     Type = NotificationType.PurchaseReverted,
-                    Message = NotificationText.Fit($"{who} reverted {whose} purchase in {labName}: {summary}."),
+                    LabId = purchase.LabId,
+                    Message = NotificationText.Fit($"{who} reverted {whose} {what} in {labName}: {summary}."),
                     PurchaseId = purchase.Id
                 });
             }

@@ -40,5 +40,12 @@ namespace Diplomna.Data.Models
         public int? PurchaseLineId { get; set; }
 
         public PurchaseLine? PurchaseLine { get; set; }
+
+        /// <summary>
+        /// Set when an autobuy replaced this piece with a new one (the piece is then soft-deleted).
+        /// </summary>
+        public int? ReplacedByPurchaseLineId { get; set; }
+
+        public PurchaseLine? ReplacedByPurchaseLine { get; set; }
     }
 }
